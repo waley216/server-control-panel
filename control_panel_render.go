@@ -16,10 +16,10 @@ type ControlPanelData struct {
 	PageType string
 }
 
-func getServerStatus(id string) string {
-	tId := minecraftController.TargetServerId
-	cId := minecraftController.CurrentServerId
-	cServer := minecraftController.CurrentServer
+func (s *ControlPanelServer) getServerStatus(id string) string {
+	tId := s.minecraftController.TargetServerId
+	cId := s.minecraftController.CurrentServerId
+	cServer := s.minecraftController.CurrentServer
 	if cId == id && cServer != nil {
 		cStatus := cServer.status
 		switch cStatus {
@@ -38,23 +38,23 @@ func getServerStatus(id string) string {
 	}
 }
 
-func renderControlPanel(w http.ResponseWriter, r *http.Request) {
+func (s *ControlPanelServer) renderControlPanel(w http.ResponseWriter, r *http.Request) {
 	data := ControlPanelData{
 		PageType: "control_panel",
 	}
-	cfg := configStorage.Config
+	cfg := s.configStorage.Config
 	data.Options = make([]ControlPanelOption, 0, len(cfg.ServerOptions))
 
 	for _, option := range cfg.ServerOptions {
 		var targetId string
-		if minecraftController.TargetServerId == option.Id {
+		if s.minecraftController.TargetServerId == option.Id {
 			targetId = ""
 		} else {
 			targetId = option.Id
 		}
-		data.Options = append(data.Options, ControlPanelOption{Name: option.Name, Status: getServerStatus(option.Id), TargetId: targetId})
+		data.Options = append(data.Options, ControlPanelOption{Name: option.Name, Status: s.getServerStatus(option.Id), TargetId: targetId})
 	}
-	err := templates.ExecuteTemplate(w, "base", data)
+	err := s.templates.ExecuteTemplate(w, "base", data)
 	if err != nil {
 		fmt.Printf("Error executing template: %s\n", err.Error())
 	}

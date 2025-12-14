@@ -11,8 +11,53 @@ import (
 	"time"
 )
 
-var configStorage *ConfigStorage
-var minecraftController *MinecraftController
+type ControlPanelServer struct {
+	configStorage       *ConfigStorage
+	minecraftController *MinecraftController
+	templates           *template.Template
+	httpServer          *http.Server
+}
+
+func (s *ControlPanelServer) InitHttpServer() {
+	dynamicPages := map[string]DynamicPage{
+		"/":              s.renderControlPanel,
+		"/switch_target": s.renderSwitchTarget,
+	}
+
+	fs := http.FileServer(http.Dir("./static"))
+	s.httpServer = &http.Server{
+		Addr:         ":8080",
+		Handler:      addSecurityHeaders(s.addDynamicPages(fs, dynamicPages)),
+		ReadTimeout:  15 * time.Second,
+		WriteTimeout: 15 * time.Second,
+		IdleTimeout:  60 * time.Second,
+	}
+}
+
+func NewControlPanelServer() (*ControlPanelServer, error) {
+	configStorage := &ConfigStorage{}
+	configStorage.MakeUpdateConfigForever(context.Background())
+	minecraftController := NewMinecraftController(configStorage)
+	templates, err := template.ParseGlob("templates/*.html")
+	if err != nil {
+		return nil, err
+	}
+	server := &ControlPanelServer{
+		configStorage:       configStorage,
+		minecraftController: minecraftController,
+		templates:           templates,
+	}
+	server.InitHttpServer()
+	return server, nil
+}
+
+func (s *ControlPanelServer) Serve() error {
+	log.Printf("Server starting on :8080\n")
+	if err := s.httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		return err
+	}
+	return nil
+}
 
 type DynamicPage func(w http.ResponseWriter, r *http.Request)
 
@@ -79,11 +124,11 @@ func addSecurityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-func addDynamicPages(next http.Handler, dynamicPages map[string]DynamicPage) http.Handler {
+func (s *ControlPanelServer) addDynamicPages(next http.Handler, dynamicPages map[string]DynamicPage) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		page, ok := dynamicPages[r.URL.Path]
 		if ok {
-			if renderLogin(w, r) {
+			if s.renderLogin(w, r) {
 				page(w, r)
 			}
 		} else {
@@ -92,16 +137,15 @@ func addDynamicPages(next http.Handler, dynamicPages map[string]DynamicPage) htt
 	})
 }
 
-var templates *template.Template
-
 func main() {
-	configStorage = &ConfigStorage{}
-	configStorage.MakeUpdateConfigForever(context.Background())
-	minecraftController = NewMinecraftController(configStorage)
-	var err error
-	templates, err = template.ParseGlob("templates/*.html")
+	server, err := NewControlPanelServer()
 	if err != nil {
-		fmt.Printf("Error parsing templates %s", err.Error())
+		fmt.Printf("Error creating control panel server %s", err.Error())
+		return
+	}
+	err = server.Serve()
+	if err != nil {
+		log.Fatalf("Server failed: %v\n", err)
 	}
 	// var err error
 	// mcServer, err = StartServer("/home/waley3/gtnh_server/startserver-java9.sh", "/home/waley3/gtnh_server")
@@ -110,23 +154,4 @@ func main() {
 	// }
 	// var serverController ServerController
 	// serverController.Run(context.Background())
-
-	dynamicPages := map[string]DynamicPage{
-		"/":              renderControlPanel,
-		"/switch_target": renderSwitchTarget,
-	}
-
-	fs := http.FileServer(http.Dir("./static"))
-	server := &http.Server{
-		Addr:         ":8080",
-		Handler:      addSecurityHeaders(addDynamicPages(fs, dynamicPages)),
-		ReadTimeout:  15 * time.Second,
-		WriteTimeout: 15 * time.Second,
-		IdleTimeout:  60 * time.Second,
-	}
-
-	log.Printf("Server starting on :8080\n")
-	if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-		log.Fatalf("Server failed: %v\n", err)
-	}
 }

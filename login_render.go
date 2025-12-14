@@ -17,8 +17,8 @@ type LoginData struct {
 	ForwardedFields []LoginForwardedField
 }
 
-func renderLogin(w http.ResponseWriter, r *http.Request) bool {
-	config := configStorage.Config
+func (s *ControlPanelServer) renderLogin(w http.ResponseWriter, r *http.Request) bool {
+	config := s.configStorage.Config
 	password := ""
 	passwordIsFromCookie := false
 	err := r.ParseForm()
@@ -75,7 +75,7 @@ func renderLogin(w http.ResponseWriter, r *http.Request) bool {
 			})
 		}
 	}
-	err = templates.ExecuteTemplate(w, "base", data)
+	err = s.templates.ExecuteTemplate(w, "base", data)
 	if err != nil {
 		fmt.Printf("Error executing template: %s\n", err.Error())
 	}
