@@ -1,0 +1,17 @@
+{{define "login"}}
+<form class="hero" action="{{.CurrentPath}}" method="POST">
+    <h2>Вход</h2>
+    {{if .WrongPassword}}
+    <section>
+    Неправильный пароль
+    </section>
+    {{end}}
+    <section>
+    <input type="password" id="password" name="password" placeholder="Create a password" minlength="8" required/>
+    <button type="submit"> Войти </button> 
+    {{range .ForwardedFields}}
+    <input type="hidden" id="{{.Name}}" name="{{.Name}}" value="{{.Value}}">
+    {{end}}
+    </section>
+</form>
+{{end}}

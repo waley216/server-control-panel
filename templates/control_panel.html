@@ -1,0 +1,27 @@
+{{define "control_panel"}}
+<form class="hero" action="/switch_target" method="POST">
+    <h2>Панель управления</h2>
+    <table>
+        <tr>
+            <th>Сервер</th>
+            <th>Статус</th>
+            <th>Действие</th>
+        </tr>
+        {{ range .Options }}
+        <tr>
+            <th> {{ .Name }}</th>
+            <th> {{ .Status }}</th>
+            <th>
+                <button type="submit" name="target" value="{{ .TargetId }}">
+                    {{ if eq .TargetId "" }}
+                    Выключить
+                    {{ else}}
+                    Включить
+                    {{ end }}
+                </button> 
+            </th>
+        </tr>
+        {{ end }}
+    </table>
+</form>
+{{end}}

@@ -1,0 +1,30 @@
+{{define "base"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель управления серверами</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header>
+        <h1>Панель управления серверами</h1>
+        <nav>
+            <ul>
+                <li><a href="/">Панель управления</a></li>
+                <li><a href="/status">Статус сервера</a></li>
+            </ul>
+        </nav>
+    </header>
+    
+    <main>
+        {{if eq .PageType "login"}}
+        {{template "login" .}}
+        {{else if eq .PageType "control_panel"}}
+        {{template "control_panel" .}}
+        {{end}}
+    </main>
+</body>
+</html>
+{{end}}

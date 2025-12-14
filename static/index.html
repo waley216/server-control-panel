@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Website</title>
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <header>
+        <h1>Welcome to My Go Server</h1>
+        <nav>
+            <ul>
+                <li><a href="/">Home</a></li>
+                <li><a href="/about.html">About</a></li>
+            </ul>
+        </nav>
+    </header>
+    
+    <main>
+        <section class="hero">
+            <h2>Static File Serving with Go</h2>
+            <p>This page is served from static files with proper security headers.</p>
+            <button id="clickMe">Click Me!</button>
+        </section>
+        
+        <section class="features">
+            <div class="feature">
+                <h3>Fast</h3>
+                <p>Go servers are incredibly fast and efficient.</p>
+            </div>
+            <div class="feature">
+                <h3>Secure</h3>
+                <p>Proper security headers are set automatically.</p>
+            </div>
+            <div class="feature">
+                <h3>Simple</h3>
+                <p>Easy to set up and deploy.</p>
+            </div>
+        </section>
+    </main>
+    
+    <footer>
+        <p>&copy; 2024 My Website. All rights reserved.</p>
+    </footer>
+    
+    <script>
+        document.getElementById('clickMe').addEventListener('click', function() {
+            alert('Hello from Go server!');
+        });
+    </script>
+</body>
+</html>
