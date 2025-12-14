@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"html/template"
 	"log"
@@ -32,8 +31,7 @@ func (s *ControlPanelServer) InitHttpServer() {
 }
 
 func NewControlPanelServer() (*ControlPanelServer, error) {
-	configStorage := &ConfigStorage{}
-	configStorage.MakeUpdateConfigForever(context.Background())
+	configStorage := CreateConfigStorage()
 	minecraftController := NewMinecraftController(configStorage)
 	templates, err := template.ParseGlob("templates/*.html")
 	if err != nil {

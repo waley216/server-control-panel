@@ -43,7 +43,8 @@ func tryRead() (*Config, error) {
 }
 
 type ConfigStorage struct {
-	Config *Config
+	Config              *Config
+	ConfigUpdateProcess *PeriodicProcess
 }
 
 func (storage *ConfigStorage) UpdateConfig() {
@@ -58,20 +59,11 @@ func (storage *ConfigStorage) UpdateConfig() {
 	}
 }
 
-func (storage *ConfigStorage) MakeUpdateConfigForever(ctx context.Context) {
+func CreateConfigStorage() *ConfigStorage {
+	storage := &ConfigStorage{}
 	storage.UpdateConfig()
-	t := time.NewTicker(20 * time.Second)
-	go func() {
-		defer t.Stop()
-		for {
-			select {
-			case <-t.C:
-				storage.UpdateConfig()
-			case <-ctx.Done():
-				return
-			}
-		}
-	}()
+	storage.ConfigUpdateProcess = StartPeriodicProcess(storage.UpdateConfig, 20*time.Second)
+	return storage
 }
 
 type ConfigContextKey struct{}
