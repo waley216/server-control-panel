@@ -1,0 +1,4 @@
+.vscode/
+**/*.sum
+config.json
+server_control
