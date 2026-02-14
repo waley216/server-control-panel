@@ -60,7 +60,7 @@ func zipDirectory(inputDir string, outputFile string) error {
 	return filepath.Walk(inputDir, walker)
 }
 
-var localTimeZone time.Location = *time.FixedZone("MSK", 3*60*60)
+var localTimeZone *time.Location = time.FixedZone("MSK", 3*60*60)
 
 func (c *MinecraftController) backupServer(restartEvent *ServerRestartEvent, worldDir string) {
 	config := c.ConfigStorage.Config
@@ -73,7 +73,7 @@ func (c *MinecraftController) backupServer(restartEvent *ServerRestartEvent, wor
 	fileName := fmt.Sprintf(
 		"World %s %s %s.zip",
 		modpackName,
-		time.Now().In(&localTimeZone).Format("02.01.2006"),
+		time.Now().In(localTimeZone).Format("02.01.2006"),
 		restartEvent.BackupName,
 	)
 	targetDir := filepath.Join(config.BackupDir, restartEvent.TargetServerId)

@@ -25,6 +25,8 @@
         {{template "control_panel" .}}
         {{else if eq .PageType "restart_form"}}
         {{template "restart_form" .}}
+        {{else if eq .PageType "error"}}
+        {{template "error" .}}
         {{end}}
     </main>
 </body>
