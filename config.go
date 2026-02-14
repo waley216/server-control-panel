@@ -10,10 +10,11 @@ import (
 )
 
 type ServerOption struct {
-	Id   string `json:"id"`
-	Name string `json:"name"`
-	Cmd  string `json:"cmd"`
-	Dir  string `json:"dir"`
+	Id       string `json:"id"`
+	Name     string `json:"name"`
+	Cmd      string `json:"cmd"`
+	Dir      string `json:"dir"`
+	WorldDir string `json:"world_dir"`
 }
 
 type Config struct {
@@ -21,6 +22,7 @@ type Config struct {
 	ServerOptions                []ServerOption `json:"server_options"`
 	Password                     string         `json:"password"`
 	PasswordCookieExpirationTime int            `json:"password_cookie_expiration_time"`
+	BackupDir                    string         `json:"backup_dir"`
 }
 
 func createDefault() *Config {

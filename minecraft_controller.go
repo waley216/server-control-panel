@@ -5,15 +5,66 @@ import (
 	"time"
 )
 
-type MinecraftController struct {
-	TargetServerId    string
-	CurrentServerId   string
-	CurrentServer     *ServerProcess
-	ControllerProcess *PeriodicProcess
-	ConfigStorage     *ConfigStorage
+type ServerRestartEvent struct {
+	TargetServerId string
+	IsBackup       bool
+	BackupName     string
 }
 
-func (c *MinecraftController) update() {
+type MinecraftController struct {
+	TargetServerId      string
+	CurrentServerId     string
+	CurrentServer       *ServerProcess
+	ControllerProcess   *PeriodicProcess
+	ConfigStorage       *ConfigStorage
+	CurrentRestartEvent *ServerRestartEvent
+	RestartEventQueue   chan ServerRestartEvent
+}
+
+func (c *MinecraftController) getTargetServer() string {
+	if c.CurrentRestartEvent == nil {
+		return c.TargetServerId
+	}
+	return ""
+}
+
+func (c *MinecraftController) fetchRestartEvent() {
+	if c.CurrentRestartEvent == nil {
+		select {
+		case event := <-c.RestartEventQueue:
+			c.CurrentRestartEvent = &event
+		default:
+		}
+	}
+}
+
+func (c *MinecraftController) updateRestartEvent() {
+	if c.CurrentRestartEvent == nil {
+		return
+	}
+	if c.CurrentServerId != "" {
+		return
+	}
+	event := c.CurrentRestartEvent
+	c.CurrentRestartEvent = nil
+	c.ControllerProcess.Signal()
+	if !event.IsBackup {
+		return
+	}
+	config := c.ConfigStorage.Config
+	var worldDir string
+	for _, option := range config.ServerOptions {
+		if option.Id == event.TargetServerId {
+			worldDir = option.WorldDir
+		}
+	}
+	if worldDir == "" {
+		fmt.Printf("Unknown world dir for server id %s\n", event.TargetServerId)
+	}
+	c.backupServer(event, worldDir)
+}
+
+func (c *MinecraftController) updateServerStatus() {
 	var status ServerStatus
 	if c.CurrentServer != nil {
 		status = c.CurrentServer.status
@@ -26,12 +77,12 @@ func (c *MinecraftController) update() {
 		c.CurrentServer = nil
 		c.CurrentServerId = ""
 	}
-	if c.CurrentServerId == c.TargetServerId {
+	if c.CurrentServerId == c.getTargetServer() {
 		return
 	}
 	if c.CurrentServerId == "" {
 		for _, option := range config.ServerOptions {
-			if option.Id != c.TargetServerId {
+			if option.Id != c.getTargetServer() {
 				continue
 			}
 			var err error
@@ -53,9 +104,16 @@ func (c *MinecraftController) update() {
 	}
 }
 
+func (c *MinecraftController) update() {
+	c.fetchRestartEvent()
+	c.updateServerStatus()
+	c.updateRestartEvent()
+}
+
 func NewMinecraftController(configStorage *ConfigStorage) *MinecraftController {
 	res := &MinecraftController{
-		ConfigStorage: configStorage,
+		ConfigStorage:     configStorage,
+		RestartEventQueue: make(chan ServerRestartEvent, 10),
 	}
 	res.ControllerProcess = StartPeriodicProcess(res.update, 20*time.Second)
 	return res

@@ -17,8 +17,10 @@ type ControlPanelServer struct {
 
 func (s *ControlPanelServer) InitHttpServer() {
 	dynamicPages := map[string]DynamicPage{
-		"/":              s.renderControlPanel,
-		"/switch_target": s.renderSwitchTarget,
+		"/":               s.renderControlPanel,
+		"/switch_target":  s.renderSwitchTarget,
+		"/restart_form":   s.renderRestartForm,
+		"/restart_action": s.renderRestartAction,
 	}
 
 	s.httpServer = &http.Server{

@@ -23,6 +23,8 @@
         {{template "login" .}}
         {{else if eq .PageType "control_panel"}}
         {{template "control_panel" .}}
+        {{else if eq .PageType "restart_form"}}
+        {{template "restart_form" .}}
         {{end}}
     </main>
 </body>

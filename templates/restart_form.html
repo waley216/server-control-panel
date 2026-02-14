@@ -1,0 +1,13 @@
+{{define "restart_form"}}
+<form class="hero" action="/restart_action" method="POST">
+    <h2>Перезапуск / резервная копия сервера</h2>
+    <h2>{{ .TargetName }}</h2>
+    <section>
+    <input type="text" id="backup_name" name="backup_name" placeholder="Имя резервной копии" minlength="8"/>
+    </section>
+    <section>
+    <button type="submit" name="restart_target" value="{{ .TargetId }}" {{if not .TargetActive}}disabled{{end}}> Перезапуск </button> 
+    <button type="submit" name="backup_target" value="{{ .TargetId }}"> Резервная копия </button> 
+    </section>
+</form>
+{{end}}

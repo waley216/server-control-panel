@@ -6,9 +6,10 @@ import (
 )
 
 type ControlPanelOption struct {
-	Name     string
-	Status   string
-	TargetId string
+	Name            string
+	Status          string
+	TargetId        string
+	RestartTargetId string
 }
 
 type ControlPanelData struct {
@@ -52,7 +53,7 @@ func (s *ControlPanelServer) renderControlPanel(w http.ResponseWriter, r *http.R
 		} else {
 			targetId = option.Id
 		}
-		data.Options = append(data.Options, ControlPanelOption{Name: option.Name, Status: s.getServerStatus(option.Id), TargetId: targetId})
+		data.Options = append(data.Options, ControlPanelOption{Name: option.Name, Status: s.getServerStatus(option.Id), TargetId: targetId, RestartTargetId: option.Id})
 	}
 	err := s.templates.ExecuteTemplate(w, "base", data)
 	if err != nil {
