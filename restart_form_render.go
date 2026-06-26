@@ -16,6 +16,7 @@ func (s *ControlPanelServer) renderRestartForm(w http.ResponseWriter, r *http.Re
 	err := r.ParseForm()
 	if err != nil {
 		fmt.Printf("Error parsing form: %s\n", err)
+		return
 	}
 	cfg := s.configStorage.Config
 	target := r.PostForm.Get("target")

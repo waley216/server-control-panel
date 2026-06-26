@@ -6,6 +6,8 @@ import (
 	"log"
 	"net/http"
 	"time"
+
+	"github.com/go-chi/chi/v5"
 )
 
 type ControlPanelServer struct {
@@ -16,16 +18,23 @@ type ControlPanelServer struct {
 }
 
 func (s *ControlPanelServer) InitHttpServer() {
-	dynamicPages := map[string]DynamicPage{
-		"/":               s.renderControlPanel,
-		"/switch_target":  s.renderSwitchTarget,
-		"/restart_form":   s.renderRestartForm,
-		"/restart_action": s.renderRestartAction,
-	}
+	r := chi.NewRouter()
+	r.Use(addSecurityHeaders)
+	r.Group(func(ar chi.Router) {
+		ar.Use(s.checkAuth)
+		ar.Get("/", s.renderControlPanel)
+		ar.Post("/switch_target", s.renderSwitchTarget)
+		ar.Get("/restart_form", s.renderRestartForm)
+		ar.Post("/restart_action", s.renderRestartAction)
+	})
+	r.Get("/login_form", s.renderLoginForm)
+	r.Post("/login", nil)
+	fs := http.FileServer(http.Dir("./static"))
+	r.Handle("/*", fs)
 
 	s.httpServer = &http.Server{
 		Addr:         ":8080",
-		Handler:      s.CreateHandlerWithMiddleware(dynamicPages),
+		Handler:      r,
 		ReadTimeout:  15 * time.Second,
 		WriteTimeout: 15 * time.Second,
 		IdleTimeout:  60 * time.Second,

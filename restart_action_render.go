@@ -20,6 +20,7 @@ func (s *ControlPanelServer) renderRestartAction(w http.ResponseWriter, r *http.
 	err := r.ParseForm()
 	if err != nil {
 		fmt.Printf("Error parsing form: %s\n", err)
+		return
 	}
 	restartTarget := r.PostForm.Get("restart_target")
 	if restartTarget != "" {

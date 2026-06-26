@@ -5,79 +5,74 @@ import (
 	"net/http"
 )
 
-type LoginForwardedField struct {
-	Name  string
-	Value string
-}
-
 type LoginData struct {
-	PageType        string
-	CurrentPath     string
-	WrongPassword   bool
-	ForwardedFields []LoginForwardedField
+	PageType       string
+	WrongPassword  bool
+	OriginalUrl    string
+	OriginalMethod string
+	OriginalForm   string
 }
 
-func (s *ControlPanelServer) renderLogin(w http.ResponseWriter, r *http.Request) bool {
-	config := s.configStorage.Config
-	password := ""
-	passwordIsFromCookie := false
+func (s *ControlPanelServer) renderLoginForm(w http.ResponseWriter, r *http.Request) {
 	err := r.ParseForm()
 	if err != nil {
 		fmt.Printf("Error parsing form: %s\n", err)
-	} else {
-		password = r.PostForm.Get("password")
-	}
-	cookie, err := r.Cookie("password")
-	if err != nil {
-		if err != http.ErrNoCookie {
-			fmt.Printf("Error getting cookie: %s\n", err)
-		}
-	} else if cookie != nil && cookie.Value != "" {
-		password = cookie.Value
-		passwordIsFromCookie = true
-	}
-	if password == config.Password {
-		if !passwordIsFromCookie {
-			newCookie := &http.Cookie{
-				Name:     "password",
-				Value:    password,
-				Path:     "/",
-				MaxAge:   config.PasswordCookieExpirationTime, // 1 hour in seconds
-				HttpOnly: true,
-				SameSite: http.SameSiteLaxMode,
-			}
-			http.SetCookie(w, newCookie)
-		}
-		return true
-	}
-	if passwordIsFromCookie {
-		newCookie := &http.Cookie{
-			Name:     "password",
-			Value:    "",
-			Path:     "/",
-			MaxAge:   0, // 1 hour in seconds
-			HttpOnly: true,
-			SameSite: http.SameSiteLaxMode,
-		}
-		http.SetCookie(w, newCookie)
+		return
 	}
 	data := LoginData{
-		PageType:        "login",
-		CurrentPath:     r.URL.Path,
-		WrongPassword:   password != "" && !passwordIsFromCookie,
-		ForwardedFields: make([]LoginForwardedField, 0, len(r.PostForm)),
-	}
-	for name, values := range r.PostForm {
-		if name != "password" && len(values) > 0 {
-			data.ForwardedFields = append(data.ForwardedFields, LoginForwardedField{
-				Name:  name,
-				Value: values[0],
-			})
-		}
+		PageType:       "login",
+		WrongPassword:  r.Form.Get("wrong_password") == "true",
+		OriginalUrl:    r.Form.Get("original_url"),
+		OriginalMethod: r.Form.Get("original_method"),
+		OriginalForm:   r.Form.Get("original_form"),
 	}
 	err = s.templates.ExecuteTemplate(w, "base", data)
 	if err != nil {
 		fmt.Printf("Error executing template: %s\n", err.Error())
+		return
 	}
-	return false
+	// config := s.configStorage.Config
+	// password := ""
+	// passwordIsFromCookie := false
+	// err := r.ParseForm()
+	// if err != nil {
+	// 	fmt.Printf("Error parsing form: %s\n", err)
+	// 	return false
+	// } else {
+	// 	password = r.PostForm.Get("password")
+	// }
+	// cookie, err := r.Cookie("password")
+	// if err != nil {
+	// 	if err != http.ErrNoCookie {
+	// 		fmt.Printf("Error getting cookie: %s\n", err)
+	// 	}
+	// } else if cookie != nil && cookie.Value != "" {
+	// 	password = cookie.Value
+	// 	passwordIsFromCookie = true
+	// }
+	// if password == config.Password {
+	// 	if !passwordIsFromCookie {
+	// 		newCookie := &http.Cookie{
+	// 			Name:     "password",
+	// 			Value:    password,
+	// 			Path:     "/",
+	// 			MaxAge:   config.PasswordCookieExpirationTime, // 1 hour in seconds
+	// 			HttpOnly: true,
+	// 			SameSite: http.SameSiteLaxMode,
+	// 		}
+	// 		http.SetCookie(w, newCookie)
+	// 	}
+	// 	return true
+	// }
+	// if passwordIsFromCookie {
+	// 	newCookie := &http.Cookie{
+	// 		Name:     "password",
+	// 		Value:    "",
+	// 		Path:     "/",
+	// 		MaxAge:   0, // 1 hour in seconds
+	// 		HttpOnly: true,
+	// 		SameSite: http.SameSiteLaxMode,
+	// 	}
+	// 	http.SetCookie(w, newCookie)
+	// }
 }

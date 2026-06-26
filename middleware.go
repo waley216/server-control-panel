@@ -1,7 +1,9 @@
 package main
 
 import (
+	"fmt"
 	"net/http"
+	"net/url"
 	"path/filepath"
 	"strings"
 )
@@ -71,20 +73,50 @@ func addSecurityHeaders(next http.Handler) http.Handler {
 	})
 }
 
-func (s *ControlPanelServer) addDynamicPages(next http.Handler, dynamicPages map[string]DynamicPage) http.Handler {
+func (s *ControlPanelServer) redirectToLoginForm(w http.ResponseWriter, r *http.Request) {
+	err := r.ParseForm()
+	if err != nil {
+		fmt.Printf("Error parsing form: %s\n", err)
+		return
+	}
+	f := make(url.Values)
+	f["original_url"] = []string{r.URL.Path}
+	f["original_method"] = []string{r.Method}
+	f["original_form"] = []string{r.Form.Encode()}
+	http.Redirect(w, r, fmt.Sprintf("/login_form?%s", f.Encode()), http.StatusTemporaryRedirect)
+}
+
+func (s *ControlPanelServer) checkAuth(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		page, ok := dynamicPages[r.URL.Path]
-		if ok {
-			if s.renderLogin(w, r) {
-				page(w, r)
-			}
-		} else {
-			next.ServeHTTP(w, r)
+		config := s.configStorage.Config
+		cookie, err := r.Cookie("password")
+		if err != nil {
+			s.redirectToLoginForm(w, r)
+			return
 		}
+		password := cookie.Value
+		if password != config.Password {
+			s.redirectToLoginForm(w, r)
+			return
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 
-func (s *ControlPanelServer) CreateHandlerWithMiddleware(dynamicPages map[string]DynamicPage) http.Handler {
-	fs := http.FileServer(http.Dir("./static"))
-	return addSecurityHeaders(s.addDynamicPages(fs, dynamicPages))
-}
+// func (s *ControlPanelServer) addDynamicPages(next http.Handler, dynamicPages map[string]DynamicPage) http.Handler {
+// 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+// 		page, ok := dynamicPages[r.URL.Path]
+// 		if ok {
+// 			if s.renderLogin(w, r) {
+// 				page(w, r)
+// 			}
+// 		} else {
+// 			next.ServeHTTP(w, r)
+// 		}
+// 	})
+// }
+
+// func (s *ControlPanelServer) CreateHandlerWithMiddleware(dynamicPages map[string]DynamicPage) http.Handler {
+// 	fs := http.FileServer(http.Dir("./static"))
+// 	return addSecurityHeaders(s.addDynamicPages(fs, dynamicPages))
+// }

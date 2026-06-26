@@ -9,6 +9,7 @@ func (s *ControlPanelServer) renderSwitchTarget(w http.ResponseWriter, r *http.R
 	err := r.ParseForm()
 	if err != nil {
 		fmt.Printf("Error parsing form: %s\n", err)
+		return
 	}
 	target := r.PostForm.Get("target")
 	fmt.Printf("Switching target to %s!\n", target)
