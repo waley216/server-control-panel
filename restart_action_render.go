@@ -29,6 +29,7 @@ func (s *ControlPanelServer) renderRestartAction(w http.ResponseWriter, r *http.
 			TargetServerId: restartTarget,
 		}
 		s.trySendRestartEvent(restartEvent, w, r)
+		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}
 	backupTarget := r.PostForm.Get("backup_target")
@@ -42,4 +43,5 @@ func (s *ControlPanelServer) renderRestartAction(w http.ResponseWriter, r *http.
 		}
 		s.trySendRestartEvent(restartEvent, w, r)
 	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
 }

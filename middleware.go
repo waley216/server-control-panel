@@ -83,7 +83,7 @@ func (s *ControlPanelServer) redirectToLoginForm(w http.ResponseWriter, r *http.
 	f["original_url"] = []string{r.URL.Path}
 	f["original_method"] = []string{r.Method}
 	f["original_form"] = []string{r.Form.Encode()}
-	http.Redirect(w, r, fmt.Sprintf("/login_form?%s", f.Encode()), http.StatusTemporaryRedirect)
+	http.Redirect(w, r, fmt.Sprintf("/login_form?%s", f.Encode()), http.StatusSeeOther)
 }
 
 func (s *ControlPanelServer) checkAuth(next http.Handler) http.Handler {

@@ -28,7 +28,7 @@ func (s *ControlPanelServer) InitHttpServer() {
 		ar.Post("/restart_action", s.renderRestartAction)
 	})
 	r.Get("/login_form", s.renderLoginForm)
-	r.Post("/login", nil)
+	r.Post("/login", s.renderLogin)
 	fs := http.FileServer(http.Dir("./static"))
 	r.Handle("/*", fs)
 

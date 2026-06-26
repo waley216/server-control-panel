@@ -3,34 +3,48 @@ package main
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 )
 
-type LoginData struct {
-	PageType       string
-	WrongPassword  bool
-	OriginalUrl    string
-	OriginalMethod string
-	OriginalForm   string
-}
-
-func (s *ControlPanelServer) renderLoginForm(w http.ResponseWriter, r *http.Request) {
+func (s *ControlPanelServer) renderLogin(w http.ResponseWriter, r *http.Request) {
 	err := r.ParseForm()
 	if err != nil {
 		fmt.Printf("Error parsing form: %s\n", err)
 		return
 	}
-	data := LoginData{
-		PageType:       "login",
-		WrongPassword:  r.Form.Get("wrong_password") == "true",
-		OriginalUrl:    r.Form.Get("original_url"),
-		OriginalMethod: r.Form.Get("original_method"),
-		OriginalForm:   r.Form.Get("original_form"),
-	}
-	err = s.templates.ExecuteTemplate(w, "base", data)
-	if err != nil {
-		fmt.Printf("Error executing template: %s\n", err.Error())
+	password := r.Form.Get("password")
+	originalUrl := r.Form.Get("original_url")
+	originalMethod := r.Form.Get("original_method")
+	originalForm := r.Form.Get("original_form")
+	config := s.configStorage.Config
+	if password != config.Password {
+		f := make(url.Values)
+		f["original_url"] = []string{originalUrl}
+		f["original_method"] = []string{originalMethod}
+		f["original_form"] = []string{originalForm}
+		f["wrong_password"] = []string{"true"}
+		http.Redirect(w, r, fmt.Sprintf("/login_form?%s", f.Encode()), http.StatusSeeOther)
 		return
 	}
+	newCookie := &http.Cookie{
+		Name:     "password",
+		Value:    password,
+		Path:     "/",
+		MaxAge:   config.PasswordCookieExpirationTime, // 1 hour in seconds
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+	}
+	http.SetCookie(w, newCookie)
+	originalFormParsed, err := url.ParseQuery(originalForm)
+	if err != nil {
+		fmt.Printf("Error parsing original form: %s\n", err)
+		return
+	}
+	if originalMethod == http.MethodGet {
+		http.Redirect(w, r, fmt.Sprintf("%s?%s", originalUrl, originalFormParsed.Encode()), http.StatusSeeOther)
+	}
+	// TODO render post form with immediate redirect and handle and all fields forwarded
+
 	// config := s.configStorage.Config
 	// password := ""
 	// passwordIsFromCookie := false
@@ -52,15 +66,6 @@ func (s *ControlPanelServer) renderLoginForm(w http.ResponseWriter, r *http.Requ
 	// }
 	// if password == config.Password {
 	// 	if !passwordIsFromCookie {
-	// 		newCookie := &http.Cookie{
-	// 			Name:     "password",
-	// 			Value:    password,
-	// 			Path:     "/",
-	// 			MaxAge:   config.PasswordCookieExpirationTime, // 1 hour in seconds
-	// 			HttpOnly: true,
-	// 			SameSite: http.SameSiteLaxMode,
-	// 		}
-	// 		http.SetCookie(w, newCookie)
 	// 	}
 	// 	return true
 	// }
