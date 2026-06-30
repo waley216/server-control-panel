@@ -1,6 +1,9 @@
 package main
 
 import (
+	"context"
+	"crypto/rand"
+	"encoding/base64"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -21,9 +24,18 @@ func isStaticAsset(path string) bool {
 	return false
 }
 
+type nonceContextKey struct{}
+
+var nonceContextKeyVal nonceContextKey
+
 // Middleware to add security and caching headers
 func addSecurityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		nonce, err := generateNonce()
+		if err != nil {
+			fmt.Printf("Error generating nonce: %s\n", err.Error())
+			return
+		}
 		// Security headers
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "DENY")
@@ -32,7 +44,7 @@ func addSecurityHeaders(next http.Handler) http.Handler {
 
 		// Content Security Policy (adjust as needed for your application)
 		w.Header().Set("Content-Security-Policy",
-			"default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;")
+			fmt.Sprintf("default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'nonce-%s'; img-src 'self' data:;", nonce))
 
 		// Set appropriate Content-Type based on file extension
 		ext := strings.ToLower(filepath.Ext(r.URL.Path))
@@ -69,8 +81,29 @@ func addSecurityHeaders(next http.Handler) http.Handler {
 			w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
 		}
 
-		next.ServeHTTP(w, r)
+		nextCtx := context.WithValue(r.Context(), nonceContextKeyVal, nonce)
+		nextReq := r.WithContext(nextCtx)
+		next.ServeHTTP(w, nextReq)
 	})
+}
+
+func getNonce(ctx context.Context) string {
+	untypedNonce := ctx.Value(nonceContextKeyVal)
+	switch nonce := untypedNonce.(type) {
+	case string:
+		return nonce
+	default:
+		return ""
+	}
+}
+
+func generateNonce() (string, error) {
+	nonce := make([]byte, 16)
+	_, err := rand.Read(nonce)
+	if err != nil {
+		return "", err
+	}
+	return base64.StdEncoding.EncodeToString(nonce), nil
 }
 
 func (s *ControlPanelServer) redirectToLoginForm(w http.ResponseWriter, r *http.Request) {

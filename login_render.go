@@ -6,6 +6,17 @@ import (
 	"net/url"
 )
 
+type PostRedirectField struct {
+	Name  string
+	Value string
+}
+
+type PostRedirectData struct {
+	OriginalUrl    string
+	OriginalFields []PostRedirectField
+	Nonce          string
+}
+
 func (s *ControlPanelServer) renderLogin(w http.ResponseWriter, r *http.Request) {
 	err := r.ParseForm()
 	if err != nil {
@@ -42,6 +53,21 @@ func (s *ControlPanelServer) renderLogin(w http.ResponseWriter, r *http.Request)
 	}
 	if originalMethod == http.MethodGet {
 		http.Redirect(w, r, fmt.Sprintf("%s?%s", originalUrl, originalFormParsed.Encode()), http.StatusSeeOther)
+	} else {
+		data := PostRedirectData{
+			OriginalUrl:    originalUrl,
+			OriginalFields: make([]PostRedirectField, 0, len(originalFormParsed)),
+			Nonce:          getNonce(r.Context()),
+		}
+		for name, values := range originalFormParsed {
+			for _, value := range values {
+				data.OriginalFields = append(data.OriginalFields, PostRedirectField{Name: name, Value: value})
+			}
+		}
+		err = s.templates.ExecuteTemplate(w, "post_redirect", data)
+		if err != nil {
+			fmt.Printf("Error executing template: %s\n", err.Error())
+		}
 	}
 	// TODO render post form with immediate redirect and handle and all fields forwarded
 

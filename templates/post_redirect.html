@@ -1,0 +1,21 @@
+{{define "post_redirect"}}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POST перенаправление</title>
+</head>
+<body>
+    <form class="hero" id="redirectForm" action="{{.OriginalUrl}}" method="POST">
+        <button type="submit"> Перенаправление </button>
+        {{range .OriginalFields}}
+        <input type="hidden" id="{{.Name}}" name="{{.Name}}" value="{{.Value}}">
+        {{end}}
+    </form>
+    <script nonce="{{.Nonce}}">
+        document.getElementById('redirectForm').submit();
+    </script>
+</body>
+</html>
+{{end}}

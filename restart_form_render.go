@@ -19,7 +19,7 @@ func (s *ControlPanelServer) renderRestartForm(w http.ResponseWriter, r *http.Re
 		return
 	}
 	cfg := s.configStorage.Config
-	target := r.PostForm.Get("target")
+	target := r.Form.Get("target")
 	var targetName string
 	for _, option := range cfg.ServerOptions {
 		if option.Id == target {
