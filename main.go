@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"html/template"
+	"io/fs"
 	"log"
 	"net/http"
 	"time"
@@ -29,8 +30,12 @@ func (s *ControlPanelServer) InitHttpServer() {
 	})
 	r.Get("/login_form", s.renderLoginForm)
 	r.Post("/login", s.renderLogin)
-	fs := http.FileServer(http.Dir("./static"))
-	r.Handle("/*", fs)
+	staticContent, err := fs.Sub(staticFS, "static")
+	if err != nil {
+		log.Fatalf("Failed to load embedded static assets: %v\n", err)
+	}
+	fileServer := http.FileServer(http.FS(staticContent))
+	r.Handle("/*", fileServer)
 
 	s.httpServer = &http.Server{
 		Addr:         ":8080",
@@ -44,7 +49,7 @@ func (s *ControlPanelServer) InitHttpServer() {
 func NewControlPanelServer() (*ControlPanelServer, error) {
 	configStorage := CreateConfigStorage()
 	minecraftController := NewMinecraftController(configStorage)
-	templates, err := template.ParseGlob("templates/*.html")
+	templates, err := template.ParseFS(templatesFS, "templates/*.html")
 	if err != nil {
 		return nil, err
 	}
