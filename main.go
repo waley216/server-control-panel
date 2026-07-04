@@ -23,6 +23,7 @@ func (s *ControlPanelServer) InitHttpServer() {
 	r.Group(func(ar chi.Router) {
 		ar.Use(s.checkAuth)
 		ar.Get("/", s.renderControlPanel)
+		ar.Get("/status_fragment", s.renderStatusFragment)
 		ar.Post("/switch_target", s.renderSwitchTarget)
 		ar.Get("/restart_form", s.renderRestartForm)
 		ar.Post("/restart_action", s.renderRestartAction)

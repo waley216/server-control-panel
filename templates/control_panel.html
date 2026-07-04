@@ -1,37 +1,53 @@
+{{define "status_table"}}
+<table>
+    <tr>
+        <th>Сервер</th>
+        <th>Статус</th>
+        <th>Действие</th>
+        <th>Перезапуск</th>
+    </tr>
+    {{ range .Options }}
+    <tr>
+        <th> {{ .Name }}</th>
+        <th> {{ .Status }}</th>
+        <th>
+            <form action="/switch_target" method="POST">
+            <button type="submit" name="target" value="{{ .TargetId }}">
+                {{ if eq .TargetId "" }}
+                Выключить
+                {{ else}}
+                Включить
+                {{ end }}
+            </button>
+            </form>
+        </th>
+        <th>
+            <form action="/restart_form" method="GET">
+            <button type="submit" name="target" value="{{ .RestartTargetId }}">
+                Страница перезапуска
+            </button>
+            </form>
+        </th>
+    </tr>
+    {{ end }}
+</table>
+{{end}}
+
 {{define "control_panel"}}
 <section class="hero">
     <h2>Панель управления</h2>
-    <table>
-        <tr>
-            <th>Сервер</th>
-            <th>Статус</th>
-            <th>Действие</th>
-            <th>Перезапуск</th>
-        </tr>
-        {{ range .Options }}
-        <tr>
-            <th> {{ .Name }}</th>
-            <th> {{ .Status }}</th>
-            <th>
-                <form action="/switch_target" method="POST">
-                <button type="submit" name="target" value="{{ .TargetId }}">
-                    {{ if eq .TargetId "" }}
-                    Выключить
-                    {{ else}}
-                    Включить
-                    {{ end }}
-                </button> 
-                </form>
-            </th>
-            <th>
-                <form action="/restart_form" method="GET">
-                <button type="submit" name="target" value="{{ .RestartTargetId }}">
-                    Страница перезапуска
-                </button> 
-                </form>
-            </th>
-        </tr>
-        {{ end }}
-    </table>
+    <div id="status-table">
+        {{template "status_table" .}}
+    </div>
 </section>
+<script nonce="{{.Nonce}}">
+    setInterval(function () {
+        fetch('/status_fragment')
+            .then(function (response) { return response.text(); })
+            .then(function (html) {
+                document.getElementById('status-table').innerHTML = html;
+            })
+            .catch(function (err) { console.error('Status refresh failed', err); });
+    }, 2000);
+</script>
 {{end}}

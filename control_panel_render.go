@@ -15,6 +15,7 @@ type ControlPanelOption struct {
 type ControlPanelData struct {
 	Options  []ControlPanelOption
 	PageType string
+	Nonce    string
 }
 
 func (s *ControlPanelServer) getServerStatus(id string) string {
@@ -39,12 +40,9 @@ func (s *ControlPanelServer) getServerStatus(id string) string {
 	}
 }
 
-func (s *ControlPanelServer) renderControlPanel(w http.ResponseWriter, r *http.Request) {
-	data := ControlPanelData{
-		PageType: "control_panel",
-	}
+func (s *ControlPanelServer) buildControlPanelOptions() []ControlPanelOption {
 	cfg := s.configStorage.Config
-	data.Options = make([]ControlPanelOption, 0, len(cfg.ServerOptions))
+	options := make([]ControlPanelOption, 0, len(cfg.ServerOptions))
 
 	for _, option := range cfg.ServerOptions {
 		var targetId string
@@ -53,9 +51,28 @@ func (s *ControlPanelServer) renderControlPanel(w http.ResponseWriter, r *http.R
 		} else {
 			targetId = option.Id
 		}
-		data.Options = append(data.Options, ControlPanelOption{Name: option.Name, Status: s.getServerStatus(option.Id), TargetId: targetId, RestartTargetId: option.Id})
+		options = append(options, ControlPanelOption{Name: option.Name, Status: s.getServerStatus(option.Id), TargetId: targetId, RestartTargetId: option.Id})
+	}
+	return options
+}
+
+func (s *ControlPanelServer) renderControlPanel(w http.ResponseWriter, r *http.Request) {
+	data := ControlPanelData{
+		PageType: "control_panel",
+		Options:  s.buildControlPanelOptions(),
+		Nonce:    getNonce(r.Context()),
 	}
 	err := s.templates.ExecuteTemplate(w, "base", data)
+	if err != nil {
+		fmt.Printf("Error executing template: %s\n", err.Error())
+	}
+}
+
+func (s *ControlPanelServer) renderStatusFragment(w http.ResponseWriter, r *http.Request) {
+	data := ControlPanelData{
+		Options: s.buildControlPanelOptions(),
+	}
+	err := s.templates.ExecuteTemplate(w, "status_table", data)
 	if err != nil {
 		fmt.Printf("Error executing template: %s\n", err.Error())
 	}
